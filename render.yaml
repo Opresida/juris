@@ -1,0 +1,21 @@
+# Render Blueprint — JURIS (frontend + backend num único serviço Docker).
+# Render → New → Blueprint → conecte o repositório; defina DATABASE_URL no painel.
+services:
+  - type: web
+    name: juris
+    runtime: docker
+    plan: free
+    region: oregon # mesma região do Neon (aws-us-west-2) → menor latência
+    dockerfilePath: ./Dockerfile
+    healthCheckPath: /api/health
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PUPPETEER_EXECUTABLE_PATH
+        value: /usr/bin/chromium
+      - key: PUPPETEER_SKIP_DOWNLOAD
+        value: "true"
+      - key: JWT_SECRET
+        generateValue: true # Render gera um segredo forte automaticamente
+      - key: DATABASE_URL
+        sync: false # definir no painel: connection string do Neon de PRODUÇÃO
