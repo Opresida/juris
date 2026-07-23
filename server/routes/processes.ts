@@ -14,7 +14,7 @@ type ProcessStatus = "ativo" | "suspenso" | "arquivado" | "encerrado";
 
 // LISTA (com filtros: q por nº CNJ, área, status, responsável)
 router.get("/", async (req: AppRequest, res) => {
-  const { q, area, status, responsavel, clientId, vara } = req.query;
+  const { q, area, status, responsavel, clientId, vara, tagId } = req.query;
   res.json(
     await storage.processes.list(req.orgId!, {
       q: typeof q === "string" ? q : undefined,
@@ -23,6 +23,7 @@ router.get("/", async (req: AppRequest, res) => {
       responsavel: typeof responsavel === "string" ? responsavel : undefined,
       clientId: typeof clientId === "string" ? clientId : undefined,
       vara: typeof vara === "string" ? vara : undefined,
+      tagId: typeof tagId === "string" ? tagId : undefined,
     }),
   );
 });

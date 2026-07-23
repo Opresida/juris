@@ -8,7 +8,7 @@ import { SelectField, TextField } from "../../components/ui/Field";
 import { Drawer } from "../../components/ui/Drawer";
 import { ProcessForm } from "../../components/processos/ProcessForm";
 import { TagChip } from "../../components/ProcessTags";
-import type { Client, Member, ProcessRow } from "../../lib/types";
+import type { Client, Member, ProcessRow, Tag } from "../../lib/types";
 
 function brl(cents?: number | null) {
   return cents == null ? "—" : (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -26,6 +26,8 @@ export default function ProcessList() {
   const [cliente, setCliente] = useState("");
   const [vara, setVara] = useState("");
   const [area, setArea] = useState("");
+  const [tag, setTag] = useState("");
+  const [tagList, setTagList] = useState<Tag[]>([]);
 
   function load() {
     if (!activeOrgSlug) return;
@@ -35,6 +37,7 @@ export default function ProcessList() {
     if (cliente) params.set("clientId", cliente);
     if (vara) params.set("vara", vara);
     if (area) params.set("area", area);
+    if (tag) params.set("tagId", tag);
     const qs = params.toString();
     api<ProcessRow[]>(`/processes${qs ? `?${qs}` : ""}`, { orgSlug: activeOrgSlug })
       .then(setRows)
@@ -45,8 +48,9 @@ export default function ProcessList() {
     if (!activeOrgSlug) return;
     api<Client[]>("/clients", { orgSlug: activeOrgSlug }).then(setClients).catch(() => {});
     api<Member[]>("/orgs/members", { orgSlug: activeOrgSlug }).then(setMembers).catch(() => {});
+    api<Tag[]>("/tags", { orgSlug: activeOrgSlug }).then(setTagList).catch(() => {});
   }, [activeOrgSlug]);
-  useEffect(load, [activeOrgSlug, q, status, cliente, vara, area]);
+  useEffect(load, [activeOrgSlug, q, status, cliente, vara, area, tag]);
 
   const clientName = useMemo(() => Object.fromEntries(clients.map((c) => [c.id, c.name])), [clients]);
   const memberName = useMemo(() => Object.fromEntries(members.map((m) => [m.userId, m.name])), [members]);
@@ -101,7 +105,15 @@ export default function ProcessList() {
           <option value="arquivado">Arquivado</option>
           <option value="encerrado">Encerrado</option>
         </SelectField>
-        {(q || cliente || vara || area || status) && (
+        <SelectField value={tag} onChange={(e) => setTag(e.target.value)}>
+          <option value="">Todas as tags</option>
+          {tagList.map((t) => (
+            <option key={t.id} value={t.id}>
+              {t.name}
+            </option>
+          ))}
+        </SelectField>
+        {(q || cliente || vara || area || status || tag) && (
           <button
             onClick={() => {
               setQ("");
@@ -109,6 +121,7 @@ export default function ProcessList() {
               setVara("");
               setArea("");
               setStatus("");
+              setTag("");
             }}
             className="justify-self-start self-center text-xs text-gray-500 hover:text-gray-700"
           >

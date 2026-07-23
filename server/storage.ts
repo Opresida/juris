@@ -3,7 +3,7 @@
  * todo método de domínio recebe `orgId` e filtra por ele — `assertOrg` bloqueia
  * qualquer chamada sem tenant. Nenhuma query de domínio vaza entre escritórios.
  */
-import { and, eq, desc, ilike } from "drizzle-orm";
+import { and, eq, desc, ilike, inArray } from "drizzle-orm";
 import { db } from "./db";
 import {
   organizations,
@@ -185,6 +185,7 @@ export const storage = {
         responsavel?: string;
         clientId?: string;
         vara?: string;
+        tagId?: string;
       },
     ) {
       assertOrg(orgId);
@@ -195,6 +196,18 @@ export const storage = {
       if (filters?.clientId) conds.push(eq(processes.clientId, filters.clientId));
       if (filters?.vara) conds.push(ilike(processes.vara, `%${filters.vara}%`));
       if (filters?.q) conds.push(ilike(processes.cnjNumber, `%${filters.q}%`));
+      // filtro por tag: só processos que têm o vínculo com aquela tag
+      if (filters?.tagId) {
+        conds.push(
+          inArray(
+            processes.id,
+            db
+              .select({ id: processTags.processId })
+              .from(processTags)
+              .where(and(eq(processTags.orgId, orgId), eq(processTags.tagId, filters.tagId))),
+          ),
+        );
+      }
       const rows = await db
         .select()
         .from(processes)
