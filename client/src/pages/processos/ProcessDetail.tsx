@@ -19,6 +19,12 @@ const ROLE_LABEL: Record<string, string> = {
   adv_contrario: "Adv. contrário",
 };
 
+const POLO_LABEL: Record<string, string> = {
+  ativo: "Autor (polo ativo)",
+  passivo: "Réu (polo passivo)",
+  outro: "Terceiro / outro",
+};
+
 function brl(cents?: number | null) {
   return cents == null ? null : (cents / 100).toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 }
@@ -97,7 +103,7 @@ function ResumoTab({ p }: { p: PD }) {
     ["Instância", p.instancia],
     ["Classe", p.classe],
     ["Assunto", p.assunto],
-    ["Polo (nosso cliente)", p.polo],
+    ["Nosso cliente é", p.polo ? (POLO_LABEL[p.polo] ?? p.polo) : null],
     ["Distribuição", p.dataDistribuicao],
     ["Valor da causa", brl(p.valueCents)],
   ];

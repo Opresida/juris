@@ -100,11 +100,11 @@ export function ProcessForm({ initial, onSaved }: { initial?: ProcessRow; onSave
         <TextField label="Assunto" value={f.assunto} onChange={(e) => set("assunto", e.target.value)} />
       </div>
       <div className="grid grid-cols-2 gap-3">
-        <SelectField label="Polo (nosso cliente)" value={f.polo} onChange={(e) => set("polo", e.target.value)}>
+        <SelectField label="Nosso cliente é" value={f.polo} onChange={(e) => set("polo", e.target.value)}>
           <option value="">—</option>
-          <option value="ativo">Ativo</option>
-          <option value="passivo">Passivo</option>
-          <option value="outro">Outro</option>
+          <option value="ativo">Autor (polo ativo)</option>
+          <option value="passivo">Réu (polo passivo)</option>
+          <option value="outro">Terceiro / outro</option>
         </SelectField>
         <SelectField label="Status" value={f.status} onChange={(e) => set("status", e.target.value)}>
           <option value="ativo">Ativo</option>
