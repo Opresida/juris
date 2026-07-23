@@ -23,12 +23,18 @@ export default function ProcessList() {
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const [status, setStatus] = useState("");
+  const [cliente, setCliente] = useState("");
+  const [vara, setVara] = useState("");
+  const [area, setArea] = useState("");
 
   function load() {
     if (!activeOrgSlug) return;
     const params = new URLSearchParams();
     if (q) params.set("q", q);
     if (status) params.set("status", status);
+    if (cliente) params.set("clientId", cliente);
+    if (vara) params.set("vara", vara);
+    if (area) params.set("area", area);
     const qs = params.toString();
     api<ProcessRow[]>(`/processes${qs ? `?${qs}` : ""}`, { orgSlug: activeOrgSlug })
       .then(setRows)
@@ -40,7 +46,7 @@ export default function ProcessList() {
     api<Client[]>("/clients", { orgSlug: activeOrgSlug }).then(setClients).catch(() => {});
     api<Member[]>("/orgs/members", { orgSlug: activeOrgSlug }).then(setMembers).catch(() => {});
   }, [activeOrgSlug]);
-  useEffect(load, [activeOrgSlug, q, status]);
+  useEffect(load, [activeOrgSlug, q, status, cliente, vara, area]);
 
   const clientName = useMemo(() => Object.fromEntries(clients.map((c) => [c.id, c.name])), [clients]);
   const memberName = useMemo(() => Object.fromEntries(members.map((m) => [m.userId, m.name])), [members]);
@@ -76,19 +82,39 @@ export default function ProcessList() {
         subtitle={`${rows.length} na carteira`}
         action={<Button onClick={() => setOpen(true)}>Novo processo</Button>}
       />
-      <div className="mb-4 flex flex-col gap-3 sm:flex-row">
-        <div className="flex-1">
-          <TextField placeholder="Buscar por nº CNJ…" value={q} onChange={(e) => setQ(e.target.value)} />
-        </div>
-        <div className="w-full sm:w-48">
-          <SelectField value={status} onChange={(e) => setStatus(e.target.value)}>
-            <option value="">Todos os status</option>
-            <option value="ativo">Ativo</option>
-            <option value="suspenso">Suspenso</option>
-            <option value="arquivado">Arquivado</option>
-            <option value="encerrado">Encerrado</option>
-          </SelectField>
-        </div>
+      <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+        <TextField placeholder="Buscar por nº CNJ…" value={q} onChange={(e) => setQ(e.target.value)} />
+        <SelectField value={cliente} onChange={(e) => setCliente(e.target.value)}>
+          <option value="">Todos os clientes</option>
+          {clients.map((c) => (
+            <option key={c.id} value={c.id}>
+              {c.name}
+            </option>
+          ))}
+        </SelectField>
+        <TextField placeholder="Filtrar por vara…" value={vara} onChange={(e) => setVara(e.target.value)} />
+        <TextField placeholder="Filtrar por área…" value={area} onChange={(e) => setArea(e.target.value)} />
+        <SelectField value={status} onChange={(e) => setStatus(e.target.value)}>
+          <option value="">Todos os status</option>
+          <option value="ativo">Ativo</option>
+          <option value="suspenso">Suspenso</option>
+          <option value="arquivado">Arquivado</option>
+          <option value="encerrado">Encerrado</option>
+        </SelectField>
+        {(q || cliente || vara || area || status) && (
+          <button
+            onClick={() => {
+              setQ("");
+              setCliente("");
+              setVara("");
+              setArea("");
+              setStatus("");
+            }}
+            className="justify-self-start self-center text-xs text-gray-500 hover:text-gray-700"
+          >
+            limpar filtros
+          </button>
+        )}
       </div>
       <DataTable
         columns={columns}

@@ -178,13 +178,22 @@ export const storage = {
   processes: {
     async list(
       orgId: string,
-      filters?: { q?: string; area?: string; status?: Process["status"]; responsavel?: string },
+      filters?: {
+        q?: string;
+        area?: string;
+        status?: Process["status"];
+        responsavel?: string;
+        clientId?: string;
+        vara?: string;
+      },
     ) {
       assertOrg(orgId);
       const conds = [eq(processes.orgId, orgId)];
-      if (filters?.area) conds.push(eq(processes.area, filters.area));
+      if (filters?.area) conds.push(ilike(processes.area, `%${filters.area}%`));
       if (filters?.status) conds.push(eq(processes.status, filters.status));
       if (filters?.responsavel) conds.push(eq(processes.responsibleUserId, filters.responsavel));
+      if (filters?.clientId) conds.push(eq(processes.clientId, filters.clientId));
+      if (filters?.vara) conds.push(ilike(processes.vara, `%${filters.vara}%`));
       if (filters?.q) conds.push(ilike(processes.cnjNumber, `%${filters.q}%`));
       const rows = await db
         .select()
