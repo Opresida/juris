@@ -31,6 +31,17 @@ router.post("/", async (req: AppRequest, res) => {
   res.status(201).json(tag);
 });
 
+router.patch("/:id", async (req: AppRequest, res) => {
+  const parsed = tagSchema.partial().safeParse(req.body);
+  if (!parsed.success) return res.status(400).json({ error: "Dados inválidos" });
+  const data: { name?: string; color?: string } = {};
+  if (parsed.data.name !== undefined) data.name = parsed.data.name.trim();
+  if (parsed.data.color !== undefined) data.color = parsed.data.color;
+  const updated = await storage.tags.update(req.orgId!, req.params.id as string, data);
+  if (!updated) return res.status(404).json({ error: "Tag não encontrada" });
+  res.json(updated);
+});
+
 router.delete("/:id", async (req: AppRequest, res) => {
   await storage.tags.delete(req.orgId!, req.params.id as string);
   res.json({ ok: true });

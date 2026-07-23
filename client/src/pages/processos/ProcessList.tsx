@@ -8,6 +8,7 @@ import { SelectField, TextField } from "../../components/ui/Field";
 import { Drawer } from "../../components/ui/Drawer";
 import { ProcessForm } from "../../components/processos/ProcessForm";
 import { TagChip } from "../../components/ProcessTags";
+import { TagManager } from "../../components/TagManager";
 import type { Client, Member, ProcessRow, Tag } from "../../lib/types";
 
 function brl(cents?: number | null) {
@@ -28,6 +29,7 @@ export default function ProcessList() {
   const [area, setArea] = useState("");
   const [tag, setTag] = useState("");
   const [tagList, setTagList] = useState<Tag[]>([]);
+  const [tagMgr, setTagMgr] = useState(false);
 
   function load() {
     if (!activeOrgSlug) return;
@@ -84,7 +86,14 @@ export default function ProcessList() {
       <PageHeader
         title="Processos"
         subtitle={`${rows.length} na carteira`}
-        action={<Button onClick={() => setOpen(true)}>Novo processo</Button>}
+        action={
+          <div className="flex gap-2">
+            <Button variant="ghost" onClick={() => setTagMgr(true)}>
+              Gerenciar tags
+            </Button>
+            <Button onClick={() => setOpen(true)}>Novo processo</Button>
+          </div>
+        }
       />
       <div className="mb-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
         <TextField placeholder="Buscar por nº CNJ…" value={q} onChange={(e) => setQ(e.target.value)} />
@@ -147,6 +156,23 @@ export default function ProcessList() {
         <ProcessForm
           onSaved={() => {
             setOpen(false);
+            load();
+          }}
+        />
+      </Drawer>
+
+      <Drawer
+        open={tagMgr}
+        onClose={() => {
+          setTagMgr(false);
+          api<Tag[]>("/tags", { orgSlug: activeOrgSlug }).then(setTagList).catch(() => {});
+          load();
+        }}
+        title="Gerenciar tags"
+      >
+        <TagManager
+          onChanged={() => {
+            api<Tag[]>("/tags", { orgSlug: activeOrgSlug }).then(setTagList).catch(() => {});
             load();
           }}
         />

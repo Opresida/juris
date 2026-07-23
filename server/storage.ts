@@ -3,7 +3,7 @@
  * todo método de domínio recebe `orgId` e filtra por ele — `assertOrg` bloqueia
  * qualquer chamada sem tenant. Nenhuma query de domínio vaza entre escritórios.
  */
-import { and, eq, desc, ilike, inArray } from "drizzle-orm";
+import { and, eq, desc, ilike, inArray, count } from "drizzle-orm";
 import { db } from "./db";
 import {
   organizations,
@@ -320,13 +320,30 @@ export const storage = {
   },
 
   tags: {
+    // Cada tag com a contagem de processos que a usam (para a tela de gerência).
     async list(orgId: string) {
       assertOrg(orgId);
-      return db.select().from(tags).where(eq(tags.orgId, orgId)).orderBy(tags.name);
+      return db
+        .select({ id: tags.id, name: tags.name, color: tags.color, usageCount: count(processTags.id) })
+        .from(tags)
+        .leftJoin(processTags, eq(processTags.tagId, tags.id))
+        .where(eq(tags.orgId, orgId))
+        .groupBy(tags.id)
+        .orderBy(tags.name);
     },
     async create(orgId: string, data: Omit<NewTag, "orgId">) {
       assertOrg(orgId);
       return (await db.insert(tags).values({ ...data, orgId }).returning())[0];
+    },
+    async update(orgId: string, id: string, data: Partial<Pick<NewTag, "name" | "color">>) {
+      assertOrg(orgId);
+      return (
+        await db
+          .update(tags)
+          .set(data)
+          .where(and(eq(tags.orgId, orgId), eq(tags.id, id)))
+          .returning()
+      )[0];
     },
     async delete(orgId: string, id: string) {
       assertOrg(orgId);
