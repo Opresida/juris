@@ -8,6 +8,7 @@ import { Tabs } from "../../components/ui/Tabs";
 import { Drawer } from "../../components/ui/Drawer";
 import { TextField, SelectField, TextareaField } from "../../components/ui/Field";
 import { ProcessForm } from "../../components/processos/ProcessForm";
+import { ProcessTags } from "../../components/ProcessTags";
 import { DocumentList } from "../documentos/DocumentList";
 import type { ProcessDetail as PD } from "../../lib/types";
 
@@ -48,10 +49,13 @@ export default function ProcessDetail() {
           </Button>
         }
       />
-      <div className="mb-4 flex items-center gap-2">
+      <div className="mb-3 flex items-center gap-2">
         <StatusBadge status={p.status} />
         {p.area && <Badge tone="info">{p.area}</Badge>}
         {p.fase && <Badge>{p.fase}</Badge>}
+      </div>
+      <div className="mb-5">
+        <ProcessTags processId={p.id} tags={p.tags ?? []} onChange={load} />
       </div>
 
       <Tabs

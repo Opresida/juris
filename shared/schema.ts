@@ -356,6 +356,43 @@ export const processMovements = pgTable(
   (t) => [index("movement_org_process_idx").on(t.orgId, t.processId)],
 );
 
+// ─── Tags/etiquetas de classificação (tenant-scoped) ────────
+// Etiquetas coloridas livres (ex.: "Trabalhista", "Polo passivo"). N:N com processos.
+export const tags = pgTable(
+  "tags",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    name: text("name").notNull(),
+    color: text("color").notNull().default("#64748b"),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [index("tag_org_idx").on(t.orgId)],
+);
+
+export const processTags = pgTable(
+  "process_tags",
+  {
+    id: uuid("id").defaultRandom().primaryKey(),
+    orgId: uuid("org_id")
+      .notNull()
+      .references(() => organizations.id, { onDelete: "cascade" }),
+    processId: uuid("process_id")
+      .notNull()
+      .references(() => processes.id, { onDelete: "cascade" }),
+    tagId: uuid("tag_id")
+      .notNull()
+      .references(() => tags.id, { onDelete: "cascade" }),
+    createdAt: timestamp("created_at", { withTimezone: true }).defaultNow().notNull(),
+  },
+  (t) => [
+    uniqueIndex("process_tag_uq").on(t.processId, t.tagId),
+    index("process_tag_org_idx").on(t.orgId),
+  ],
+);
+
 // ─── Templates de e-mail institucional (tenant-scoped) ──────
 export const emailTemplates = pgTable(
   "email_templates",
@@ -617,6 +654,10 @@ export type ProcessParty = typeof processParties.$inferSelect;
 export type NewProcessParty = typeof processParties.$inferInsert;
 export type ProcessMovement = typeof processMovements.$inferSelect;
 export type NewProcessMovement = typeof processMovements.$inferInsert;
+export type Tag = typeof tags.$inferSelect;
+export type NewTag = typeof tags.$inferInsert;
+export type ProcessTag = typeof processTags.$inferSelect;
+export type NewProcessTag = typeof processTags.$inferInsert;
 export type EmailTemplate = typeof emailTemplates.$inferSelect;
 export type NewEmailTemplate = typeof emailTemplates.$inferInsert;
 export type Publication = typeof publications.$inferSelect;

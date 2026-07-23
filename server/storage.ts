@@ -13,6 +13,8 @@ import {
   processes,
   processParties,
   processMovements,
+  tags,
+  processTags,
   publications,
   deadlines,
   hearings,
@@ -30,6 +32,7 @@ import {
   type Process,
   type NewProcessParty,
   type NewProcessMovement,
+  type NewTag,
   type NewPublication,
   type Publication,
   type NewDeadline,
@@ -183,11 +186,24 @@ export const storage = {
       if (filters?.status) conds.push(eq(processes.status, filters.status));
       if (filters?.responsavel) conds.push(eq(processes.responsibleUserId, filters.responsavel));
       if (filters?.q) conds.push(ilike(processes.cnjNumber, `%${filters.q}%`));
-      return db
+      const rows = await db
         .select()
         .from(processes)
         .where(and(...conds))
         .orderBy(desc(processes.createdAt));
+      // anexa as tags de cada processo (N:N)
+      const assigns = await db
+        .select({ processId: processTags.processId, id: tags.id, name: tags.name, color: tags.color })
+        .from(processTags)
+        .innerJoin(tags, eq(processTags.tagId, tags.id))
+        .where(eq(processTags.orgId, orgId));
+      const byProc = new Map<string, { id: string; name: string; color: string }[]>();
+      for (const a of assigns) {
+        const arr = byProc.get(a.processId) ?? [];
+        arr.push({ id: a.id, name: a.name, color: a.color });
+        byProc.set(a.processId, arr);
+      }
+      return rows.map((r) => ({ ...r, tags: byProc.get(r.id) ?? [] }));
     },
     async get(orgId: string, id: string) {
       assertOrg(orgId);
@@ -278,6 +294,48 @@ export const storage = {
           )
           .returning()
       )[0];
+    },
+  },
+
+  tags: {
+    async list(orgId: string) {
+      assertOrg(orgId);
+      return db.select().from(tags).where(eq(tags.orgId, orgId)).orderBy(tags.name);
+    },
+    async create(orgId: string, data: Omit<NewTag, "orgId">) {
+      assertOrg(orgId);
+      return (await db.insert(tags).values({ ...data, orgId }).returning())[0];
+    },
+    async delete(orgId: string, id: string) {
+      assertOrg(orgId);
+      await db.delete(tags).where(and(eq(tags.orgId, orgId), eq(tags.id, id)));
+    },
+  },
+
+  processTags: {
+    async listForProcess(orgId: string, processId: string) {
+      assertOrg(orgId);
+      return db
+        .select({ id: tags.id, name: tags.name, color: tags.color })
+        .from(processTags)
+        .innerJoin(tags, eq(processTags.tagId, tags.id))
+        .where(and(eq(processTags.orgId, orgId), eq(processTags.processId, processId)));
+    },
+    async add(orgId: string, processId: string, tagId: string) {
+      assertOrg(orgId);
+      await db.insert(processTags).values({ orgId, processId, tagId }).onConflictDoNothing();
+    },
+    async remove(orgId: string, processId: string, tagId: string) {
+      assertOrg(orgId);
+      await db
+        .delete(processTags)
+        .where(
+          and(
+            eq(processTags.orgId, orgId),
+            eq(processTags.processId, processId),
+            eq(processTags.tagId, tagId),
+          ),
+        );
     },
   },
 

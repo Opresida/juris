@@ -13,6 +13,7 @@ import publicationRoutes from "./routes/publications";
 import hearingRoutes from "./routes/hearings";
 import documentRoutes from "./routes/documents";
 import templateRoutes from "./routes/templates";
+import tagRoutes from "./routes/tags";
 import financeRoutes from "./routes/finance";
 import advisoryRoutes from "./routes/advisory";
 import notificationRoutes from "./routes/notifications";
@@ -52,6 +53,7 @@ async function main() {
   app.use("/api/hearings", hearingRoutes);
   app.use("/api/documents", documentRoutes);
   app.use("/api/templates", templateRoutes);
+  app.use("/api/tags", tagRoutes);
   app.use("/api/finance", financeRoutes);
   app.use("/api/advisory", advisoryRoutes);
   app.use("/api/notifications", notificationRoutes);

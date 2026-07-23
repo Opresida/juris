@@ -71,9 +71,16 @@ export interface Member {
   role: string;
 }
 
+export interface Tag {
+  id: string;
+  name: string;
+  color: string;
+}
+
 export interface ProcessRow {
   id: string;
   cnjNumber?: string | null;
+  tags?: Tag[];
   court?: string | null;
   comarca?: string | null;
   vara?: string | null;

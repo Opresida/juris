@@ -66,12 +66,13 @@ router.get("/:id", async (req: AppRequest, res) => {
   const id = req.params.id as string;
   const proc = await storage.processes.get(req.orgId!, id);
   if (!proc) return res.status(404).json({ error: "Processo não encontrado" });
-  const [client, parties, movements] = await Promise.all([
+  const [client, parties, movements, tagsList] = await Promise.all([
     proc.clientId ? storage.clients.get(req.orgId!, proc.clientId) : Promise.resolve(undefined),
     storage.parties.list(req.orgId!, id),
     storage.movements.list(req.orgId!, id),
+    storage.processTags.listForProcess(req.orgId!, id),
   ]);
-  res.json({ ...proc, client: client ?? null, parties, movements });
+  res.json({ ...proc, client: client ?? null, parties, movements, tags: tagsList });
 });
 
 router.patch("/:id", requireStaff, async (req: AppRequest, res) => {
@@ -101,6 +102,22 @@ router.post("/:id/parties", requireStaff, async (req: AppRequest, res) => {
 
 router.delete("/:id/parties/:pid", requireStaff, async (req: AppRequest, res) => {
   await storage.parties.delete(req.orgId!, req.params.id as string, req.params.pid as string);
+  res.json({ ok: true });
+});
+
+// TAGS do processo (N:N — várias tags por processo)
+router.post("/:id/tags", requireStaff, async (req: AppRequest, res) => {
+  const id = req.params.id as string;
+  const proc = await storage.processes.get(req.orgId!, id);
+  if (!proc) return res.status(404).json({ error: "Processo não encontrado" });
+  const tagId = typeof req.body?.tagId === "string" ? req.body.tagId : "";
+  if (!tagId) return res.status(400).json({ error: "tagId obrigatório" });
+  await storage.processTags.add(req.orgId!, id, tagId);
+  res.status(201).json({ ok: true });
+});
+
+router.delete("/:id/tags/:tagId", requireStaff, async (req: AppRequest, res) => {
+  await storage.processTags.remove(req.orgId!, req.params.id as string, req.params.tagId as string);
   res.json({ ok: true });
 });
 
